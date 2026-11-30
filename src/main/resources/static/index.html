@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>McDash.app | Universal Minecraft Server Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Pinned Chart.js v4.4.1 with Subresource Integrity (update version & SRI together when upgrading) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
+            integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4"
+            crossorigin="anonymous"></script>
+</head>
+<body>
+    <div class="glass-bg"></div>
+
+    <!-- Authentication Overlay -->
+    <div class="auth-overlay hidden" id="auth-overlay">
+        <form class="auth-card" id="login-form" autocomplete="on">
+            <div class="auth-logo"><span class="accent">Mc</span>Dash.app</div>
+            <p class="auth-subtitle" data-i18n="login-subtitle">Universal Minecraft Server Control Panel</p>
+            <div class="auth-error hidden" id="login-error"></div>
+            <div class="input-group">
+                <label for="login-username" data-i18n="login-user">Username</label>
+                <input type="text" id="login-username" name="username" required autocomplete="username">
+            </div>
+            <div class="input-group">
+                <label for="login-password" data-i18n="login-pass">Password</label>
+                <input type="password" id="login-password" name="password" required autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn btn-primary w-100" id="login-submit" data-i18n="login-btn">Sign In</button>
+        </form>
+    </div>
+
+    <header class="mobile-header">
+        <div class="logo"><span class="accent">Mc</span>Dash.app</div>
+        <button class="hamburger" id="menu-toggle" type="button" aria-label="Toggle Menu">☰</button>
+    </header>
+
+    <nav class="sidebar" id="sidebar">
+        <div class="logo">
+            <span class="accent">Mc</span>Dash.app
+        </div>
+        <div class="platform-pill" id="platform-badge">Minecraft • Auto</div>
+
+        <ul class="nav-links">
+            <li class="active" data-section="console" data-i18n="nav-console">Console</li>
+            <li data-section="players" data-i18n="nav-players">Players</li>
+            <li data-section="files" data-i18n="nav-files">Files</li>
+            <li data-section="worlds" data-i18n="nav-worlds">Worlds</li>
+            <li data-section="plugins" id="nav-addons-item" data-i18n="nav-plugins">Mods & Plugins</li>
+            <li data-section="backups" data-i18n="nav-backups">Backups</li>
+            <li data-section="metrics" data-i18n="nav-performance">Performance</li>
+            <li data-section="settings" data-i18n="nav-settings">Settings</li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <div class="lang-selector">
+                <button type="button" id="current-lang-btn"></button>
+                <div class="dropdown-content" id="lang-menu">
+                    <div class="lang-option" data-lang="en"><img src="https://flagcdn.com/w40/us.png" class="flag-img" alt="EN"> English</div>
+                    <div class="lang-option" data-lang="es"><img src="https://flagcdn.com/w40/es.png" class="flag-img" alt="ES"> Español</div>
+                    <div class="lang-option" data-lang="fr"><img src="https://flagcdn.com/w40/fr.png" class="flag-img" alt="FR"> Français</div>
+                    <div class="lang-option" data-lang="de"><img src="https://flagcdn.com/w40/de.png" class="flag-img" alt="DE"> Deutsch</div>
+                    <div class="lang-option" data-lang="pt"><img src="https://flagcdn.com/w40/pt.png" class="flag-img" alt="PT"> Português</div>
+                </div>
+            </div>
+            <div class="status-row">
+                <div class="status-indicator">
+                    <div class="dot online" id="rcon-dot"></div>
+                    <span id="rcon-status-label" data-i18n="status-online">Server Online</span>
+                </div>
+                <button type="button" class="btn-logout-mini" id="sidebar-logout-btn" data-i18n="btn-logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="content">
+        <!-- Live Console Section -->
+        <section id="console-section" class="active-section">
+            <div class="card terminal-card">
+                <div class="card-header">
+                    <h3 data-i18n="console-title">Live Console</h3>
+                    <div class="header-actions">
+                        <button type="button" class="btn btn-sm btn-outline" id="clear-console-btn" data-i18n="btn-clear">Clear</button>
+                    </div>
+                </div>
+                <div class="terminal" id="terminal-output"></div>
+                <div class="terminal-input-wrapper">
+                    <span class="prompt">&gt;</span>
+                    <input type="text" id="console-input" placeholder="Type a server command (e.g. list, say Hello, whitelist add)..." autocomplete="off">
+                    <button type="button" class="btn btn-sm btn-primary" id="send-console-btn" data-i18n="btn-send">Send</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Online Players Section -->
+        <section id="players-section">
+            <div class="section-header-bar">
+                <div class="players-title-wrap">
+                    <h2 class="section-title" data-i18n="players-title">Online Players</h2>
+                    <span class="player-count-badge" id="player-count">0</span>
+                </div>
+                <div class="players-actions-top">
+                    <button type="button" class="btn btn-sm btn-success" data-player-bulk="heal">HEAL</button>
+                    <button type="button" class="btn btn-sm btn-outline" data-player-bulk="op">OP</button>
+                    <button type="button" class="btn btn-sm btn-outline" data-player-bulk="deop">DE-OP</button>
+                    <button type="button" class="btn btn-sm btn-warning" data-player-bulk="kick">KICK</button>
+                    <button type="button" class="btn btn-sm btn-danger" data-player-bulk="ban">BAN</button>
+                </div>
+            </div>
+            <div class="players-table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th class="col-check"><input type="checkbox" id="select-all-players" aria-label="Select all players"></th>
+                            <th data-i18n="table-username">Username</th>
+                            <th data-i18n="table-player-id">UUID</th>
+                            <th data-i18n="table-current-world">Dimension</th>
+                            <th data-i18n="table-ip">IP Address</th>
+                            <th data-i18n="table-health">Health</th>
+                            <th data-i18n="table-hunger">Hunger</th>
+                            <th data-i18n="table-gamemode">Gamemode</th>
+                            <th data-i18n="table-playtime">Playtime</th>
+                        </tr>
+                    </thead>
+                    <tbody id="players-container"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- File Manager Section -->
+        <section id="files-section">
+            <div class="section-header-bar">
+                <h2 class="section-title" data-i18n="files-title">Server File Manager</h2>
+                <div class="header-actions">
+                    <input type="file" id="file-upload-input" class="hidden">
+                    <button type="button" class="btn btn-primary" id="upload-file-btn" data-i18n="btn-upload">Upload File</button>
+                    <button type="button" class="btn btn-outline" id="refresh-files-btn" data-i18n="btn-refresh">Refresh</button>
+                </div>
+            </div>
+            <div class="file-toolbar">
+                <div class="breadcrumb" id="file-breadcrumb">/</div>
+            </div>
+            <div class="file-list" id="file-container"></div>
+        </section>
+
+        <!-- Worlds Section -->
+        <section id="worlds-section">
+            <div class="section-header-bar">
+                <h2 class="section-title" data-i18n="worlds-title">Server Worlds & Dimensions</h2>
+                <button type="button" class="btn btn-primary" id="save-all-worlds-btn" data-i18n="btn-save-worlds">Save All Worlds</button>
+            </div>
+            <div class="worlds-grid" id="worlds-container"></div>
+        </section>
+
+        <!-- Mods / Plugins / Datapacks Section -->
+        <section id="plugins-section">
+            <div class="section-header-bar">
+                <h2 class="section-title" id="addons-section-title" data-i18n="plugins-title">Installed Mods & Plugins</h2>
+                <button type="button" class="btn btn-outline" id="refresh-addons-btn" data-i18n="btn-refresh">Refresh</button>
+            </div>
+            <div class="plugins-grid" id="plugins-container"></div>
+        </section>
+
+        <!-- Backups Section -->
+        <section id="backups-section">
+            <div class="section-header-bar">
+                <h2 class="section-title" data-i18n="backups-title">World Backups</h2>
+                <button type="button" class="btn btn-primary" id="create-backup-btn" data-i18n="btn-create-backup">Create Backup Now</button>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th data-i18n="table-filename">Archive Name</th>
+                            <th data-i18n="table-size">Size</th>
+                            <th data-i18n="table-date">Created</th>
+                            <th data-i18n="table-actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="backups-container"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Performance & Metrics Section -->
+        <section id="metrics-section">
+            <div class="section-header-bar">
+                <h2 class="section-title" data-i18n="overview-title">System & Server Performance</h2>
+            </div>
+            <div class="overview-grid">
+                <div class="card stat-card">
+                    <div class="stat-title" data-i18n="stat-cpu-cores">CPU Cores</div>
+                    <div class="stat-value" id="cpu-cores-val">-</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-title">Server TPS</div>
+                    <div class="stat-value" id="tps-val">20.0</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-title">Host RAM</div>
+                    <div class="stat-value" id="ram-overview-val">0 / 0 GB</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-title" data-i18n="stat-disk">Storage</div>
+                    <div class="stat-value" id="disk-val">0 / 0 GB</div>
+                </div>
+            </div>
+
+            <div class="metrics-charts">
+                <div class="card chart-card">
+                    <h3 data-i18n="chart-cpu">CPU Load (%)</h3>
+                    <div class="chart-box"><canvas id="cpuChart"></canvas></div>
+                </div>
+                <div class="card chart-card">
+                    <h3 data-i18n="chart-ram">Memory Usage (GB)</h3>
+                    <div class="chart-box"><canvas id="ramChart"></canvas></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 data-i18n="control-title">Quick Server Controls</h3>
+                </div>
+                <div class="control-actions">
+                    <button type="button" class="btn btn-primary" id="quick-save-btn" data-i18n="btn-save-worlds">Save All Worlds</button>
+                    <button type="button" class="btn btn-warning" id="quick-reload-btn" data-i18n="btn-reload">Reload Datapacks / Config</button>
+                    <button type="button" class="btn btn-danger" id="quick-stop-btn" data-i18n="btn-shutdown">Graceful Server Stop</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Settings Section -->
+        <section id="settings-section">
+            <div class="section-header-bar">
+                <h2 class="section-title" data-i18n="settings-title">Dashboard & Security Settings</h2>
+            </div>
+            <div class="settings-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 data-i18n="pwd-card-title">Change Admin Password</h3>
+                    </div>
+                    <p class="settings-desc" data-i18n="pwd-card-desc">Update your dashboard password. Stored securely as a salted PBKDF2-SHA256 hash in config.properties.</p>
+                    <form id="password-form">
+                        <div class="input-group">
+                            <label for="current-password" data-i18n="pwd-current">Current Password</label>
+                            <input type="password" id="current-password" required autocomplete="current-password">
+                        </div>
+                        <div class="input-group">
+                            <label for="new-password" data-i18n="pwd-new">New Password (min. 8 characters)</label>
+                            <input type="password" id="new-password" minlength="8" maxlength="128" required autocomplete="new-password">
+                        </div>
+                        <button type="submit" class="btn btn-primary" data-i18n="pwd-save">Update Password</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 data-i18n="env-card-title">Detected Server Environment</h3>
+                    </div>
+                    <p class="settings-desc" data-i18n="settings-desc">Compatible with Vanilla, Paper, Spigot, Purpur, Fabric, Forge, and NeoForge across any Minecraft version.</p>
+                    <div class="info-kv"><span>Platform Loader</span><span id="info-loader">-</span></div>
+                    <div class="info-kv"><span>Minecraft Version</span><span id="info-version">-</span></div>
+                    <div class="info-kv"><span>Primary World</span><span id="info-world">-</span></div>
+                    <div class="info-kv"><span>RCON Status</span><span id="info-rcon">-</span></div>
+                    <div class="modal-footer-actions">
+                        <button type="button" class="btn btn-danger" id="settings-stop-btn" data-i18n="btn-stop">Stop Minecraft Server</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- File Preview Modal -->
+    <div class="modal" id="preview-modal">
+        <div class="modal-content wide card">
+            <div class="card-header">
+                <h3 id="preview-modal-title">File Preview</h3>
+                <button type="button" class="close-modal" id="close-preview-modal">&times;</button>
+            </div>
+            <pre class="code-preview" id="preview-modal-body"></pre>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal" id="confirm-modal">
+        <div class="modal-content card">
+            <div class="card-header">
+                <h3 id="confirm-modal-title">Confirm Action</h3>
+                <button type="button" class="close-modal" id="close-confirm-modal">&times;</button>
+            </div>
+            <p class="settings-desc" id="confirm-modal-message"></p>
+            <div class="modal-footer-actions">
+                <button type="button" class="btn btn-outline" id="cancel-confirm-btn">Cancel</button>
+                <button type="button" class="btn btn-danger" id="accept-confirm-btn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

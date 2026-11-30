@@ -1,0 +1,39 @@
+# ============================================================================
+# McDash.app — Universal Standalone Minecraft Dashboard Configuration
+# Copy this file to 'config.properties' and customize your passwords below.
+# Compatible with: Vanilla, Paper, Spigot, Purpur, Fabric, Forge & NeoForge
+# ============================================================================
+
+# Web Server Binding
+# Use 127.0.0.1 for local/reverse-proxy access (recommended) or 0.0.0.0 for LAN
+server.host=127.0.0.1
+server.port=7867
+
+# Path to your Minecraft server root directory (where server.properties lives)
+minecraft.path=../server
+
+# Server Type: auto | vanilla | paper | spigot | fabric | forge | neoforge
+server.type=auto
+
+# RCON Connection (must match enable-rcon=true in your server.properties)
+# Set rcon.password=auto to read rcon.port & rcon.password from server.properties
+rcon.host=127.0.0.1
+rcon.port=25575
+rcon.password=your_rcon_password
+
+# Dashboard Admin Credentials (customize before exposing publicly!)
+# On startup, McDash automatically converts 'auth.password' into a PBKDF2-SHA256 hash.
+auth.user=admin
+auth.password=changeme1234
+auth.password.hash=
+
+# Session & Privacy
+session.ttl.seconds=7200
+privacy.mask.ips=true
+
+# Backups
+# backup.dir.name: auto | backups | ftbbackups3 | simplebackups
+# backup.mode: auto | builtin (creates ZIP of world folders) | command (runs RCON command)
+backup.dir.name=auto
+backup.mode=auto
+backup.command=save-all flush
